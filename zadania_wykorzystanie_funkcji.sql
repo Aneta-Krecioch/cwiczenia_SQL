@@ -37,9 +37,49 @@ GO
 
 --sprawdzenie działania funkcji
 SELECT * FROM f_z1_sales(50000);
+GO
 
 --zadanie 2
 /*Utwórz funkcję f_z2_order, która wyświetli dane produktów (ProductName, UnitPrice,
 Quantity) dla zamówienia o podanym identyfikatorze OrderID. Dodatkowo funkcja
 powinna przyjmować parametr MinQuantity i tylko produkty, których Quantity jest
 większa niż ta wartość, będą wyświetlane.*/
+
+--weryfikacja informacji o tabelach
+EXEC sp_help 'Products';
+GO
+--ProductName (łączenie ProductID)
+
+EXEC sp_help 'Order Details';
+GO
+--Quantity smallint
+--OrderID int
+
+--definicja funkcji 
+CREATE OR ALTER FUNCTION f_z2_order(
+    @OrderID INT,
+    @MinQuantity INT 
+)
+RETURNS TABLE
+AS
+RETURN(
+    SELECT p.ProductName, od.UnitPrice, od.Quantity
+    FROM [Order Details] od
+    JOIN [Products] p ON p.ProductID = od.ProductID
+    WHERE od.OrderID=@OrderID AND od.Quantity > @MinQuantity
+);
+GO
+
+--sprawdzenie dostępnych ID w danych
+SELECT od.OrderID FROM [Order Details] od;
+GO
+--pryzkłady OrderID
+--10317
+--10370
+
+--przykładowe wywołania funkcji
+SELECT * FROM f_z2_order(10317, 1);
+GO
+
+SELECT * FROM f_z2_order(10370, 5);
+GO
