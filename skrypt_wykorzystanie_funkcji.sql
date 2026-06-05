@@ -199,23 +199,33 @@ ROUND(Quantity*UnitPrice*CAST((1-Discount) AS MONEY),2).*/
 CREATE OR ALTER FUNCTION f_z10()
 RETURNS TABLE
 AS
-RETURN(
-    WITH TopCustomers AS (
-    SELECT TOP 3 WITH TIES o.CustomerID, SUM(ROUND(od.Quantity*od.UnitPrice*CAST((1-od.Discount) AS MONEY),2)) AS OrderTotal 
-    FROM [Orders] o
-    JOIN [Customers] c ON c.CustomerID = o.CustomerID
-    JOIN [Order Details] od ON od.OrderID = o.OrderID
-    GROUP BY o.CustomerID
-    ORDER BY OrderTotal DESC
+RETURN
+(
+    --TOP 3 klienci (WITH TIES)
+    WITH BestCustomers AS (
+        SELECT TOP 3 WITH TIES
+            o.CustomerID,
+            SUM(
+                ROUND(od.Quantity * od.UnitPrice * CAST((1 - od.Discount) AS MONEY), 2)
+            ) AS TotalSpent
+        FROM [Orders] o
+        JOIN [Order Details] od ON o.OrderID = od.OrderID
+        GROUP BY o.CustomerID
+        ORDER BY TotalSpent DESC
     )
-    SELECT so.OrderId, so.OrderDate
-    FROM TopCustomers tc
-    CROSS APPLY(
-        SELECT TOP 3 WITH TIES o.OrderID, o.OrderDate
-        FROM Orders o
-        WHERE o.CustomerID = tc.CustomerID
+
+    --TOP 3 najnowsze zamówienia (WITH TIES)
+    SELECT ca.OrderID,
+           ca.OrderDate
+    FROM BestCustomers bc
+    CROSS APPLY (
+        SELECT TOP 3 WITH TIES
+            o.OrderID,
+            o.OrderDate
+        FROM [Orders] o
+        WHERE o.CustomerID = bc.CustomerID
         ORDER BY o.OrderDate DESC
-    ) SelectedOrders so;
+    ) ca
 );
 GO
 
