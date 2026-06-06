@@ -65,3 +65,50 @@ zawiera następujące kolumny:
 • OldName – poprzednia nazwa klienta,
 • NewName – nowa nazwa klienta,
 • ChangeDate – data zmiany*/
+
+--utworzenie tabeli do przechowywania logów
+CREATE TABLE Customer_Changes_Log (
+    LogID INT IDENTITY(1,1) PRIMARY KEY,
+    CustomerID NCHAR(5),
+    OldName NVARCHAR(40),
+    NewName NVARCHAR(40),
+    ChangeDate DATETIME
+);
+GO
+
+--definicja wyzwalacza rejestrującego zmiany
+CREATE OR ALTER TRIGGER t_2
+ON Customers
+AFTER UPDATE
+AS
+BEGIN
+    INSERT INTO Customer_Changes_Log (CustomerID, OldName, NewName, ChangeDate)
+    SELECT 
+        i.CustomerID, 
+        d.CompanyName AS OldName, 
+        i.CompanyName AS NewName, 
+        GETDATE() AS ChangeDate
+        FROM inserted i
+        JOIN deleted d ON i.CustomerID = d.CustomerID
+END;
+GO
+
+--sprawdzenie danych w bazie customers
+SELECT * FROM Customers;
+GO
+
+--przykładowe Customer ID = ANTON
+UPDATE Customers
+SET CompanyName = 'TEST'
+WHERE CustomerID = 'ANTON';
+GO
+
+--weryfikacja czy zmiana w tabeli powstała
+SELECT * 
+FROM Customers c 
+WHERE c.CustomerID = 'ANTON';
+GO
+
+--weryfikacja zapisu w tabeli logów
+SELECT * FROM Customer_Changes_Log;
+GO
